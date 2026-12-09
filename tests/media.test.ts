@@ -46,6 +46,11 @@ test('signed media paths round-trip and reject private hosts', () => {
   assert.equal(verifyPath('1', 'nope', 'https://cdn.example/a'), null)
   assert.equal(isBlockedHost('127.0.0.1'), true)
   assert.equal(isBlockedHost('10.1.2.3'), true)
+  assert.equal(isBlockedHost('::ffff:7f00:1'), true)
+  assert.equal(isBlockedHost('[fd00::1]'), true)
+  assert.equal(isBlockedHost('2130706433'), true)
+  assert.equal(isBlockedHost('0x7f000001'), true)
+  assert.equal(isBlockedHost('0177.0.0.1'), true)
   assert.equal(isBlockedHost('cdn.example'), false)
 })
 

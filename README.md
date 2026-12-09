@@ -67,7 +67,7 @@ KBS, MBC, SBS는 스트림 주소에 만료되는 토큰을 붙입니다. 그래
 
 ## HTTP와 HTTPS
 
-스트림은 `url_resolved`를 우선하고, 그중에서 `https://`를 먼저 고릅니다. 주요 방송은 HTTPS HLS라서 브라우저는 CDN에 직접 접속합니다. 페이지가 HTTPS인데 스트림만 HTTP이면 브라우저가 막으므로, 그때만 이 서버의 `/api/media`가 대신 받아 줍니다. 중계 주소는 이 서버가 서명한 것만 허용하고, 사설망·로컬 주소는 거절합니다. 로컬 개발(`http://localhost`)에서는 HTTP 스트림도 직접 재생합니다.
+스트림은 `url_resolved`를 우선하고, 그중에서 `https://`를 먼저 고릅니다. 주요 방송은 HTTPS HLS라서 브라우저는 CDN에 직접 접속합니다. 페이지가 HTTPS인데 스트림만 HTTP이면 브라우저가 막으므로, 그때만 이 서버의 `/api/media`가 대신 받아 줍니다. 중계 주소는 이 서버가 서명한 것만 허용합니다. 호스트는 DNS로 풀고, 사설망·루프백·링크 로컬·CGNAT·메타데이터 주소(IPv4-mapped/호환 IPv6와 점 없는 숫자 표기 포함)면 거절한 뒤, 확인된 IP로만 연결합니다. 리다이렉트는 직접 따라가며 매 홉을 다시 검사합니다. 응답은 오디오·MPEG-TS·HLS 재생목록만 통과하고 `X-Content-Type-Options: nosniff`를 붙입니다. 클라이언트가 끊으면 업스트림도 끊고, `/api/media`와 `/api/resolve`는 IP당 횟수·동시 연결을 제한합니다. 로컬 개발(`http://localhost`)에서는 HTTP 스트림도 직접 재생합니다.
 
 ## 쓰는 법
 
@@ -100,6 +100,6 @@ KBS, MBC, SBS는 스트림 주소에 만료되는 토큰을 붙입니다. 그래
 ## 개발용 명령
 
 ```bash
-npm test              # 주소 정렬, 취침 페이드, 서명, 재생목록 재작성
+npm test              # 주소 정렬, 서명, SSRF·콘텐츠 타입·중단·속도 제한
 npm run check:streams # 주요 방송 주소를 다시 받아 ffprobe로 확인
 ```
