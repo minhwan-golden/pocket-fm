@@ -12,6 +12,9 @@ export type Station = {
   favicon?: string
   codec?: string
   hls?: boolean
+  /** Radio Browser tag list, kept whole so EQ can read the genre. */
+  tags?: string
+  bitrate?: number
 }
 
 export type ResolvedStream = {

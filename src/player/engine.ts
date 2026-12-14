@@ -246,12 +246,12 @@ export class RadioEngine {
     this.emit()
   }
 
-  setEqManual(preset: 'music' | 'talk' | 'off') {
+  setEqManual(preset: 'music' | 'talk' | 'classical' | 'acoustic' | 'off') {
     if (!this.eqView.supported || this.eqBlocked) return
     this.eqControl = preset
     this.eq?.setManual(preset)
     if (this.eq) this.eqView = this.eq.getState()
-    else this.eqView = { ...this.eqView, control: preset, mode: preset === 'off' ? 'off' : preset, preset: preset === 'off' ? 'off' : preset }
+    else this.eqView = { ...this.eqView, control: preset, mode: preset === 'off' ? 'off' : preset === 'talk' ? 'talk' : 'music', preset: preset === 'off' ? 'off' : preset }
     this.emit()
   }
 
@@ -563,6 +563,10 @@ export class RadioEngine {
     }
     if (this.station && this.eqGenreFor !== this.station.id) {
       this.eqGenreFor = this.station.id
+      if (this.eqControl !== 'off') {
+        this.eqControl = 'auto'
+        this.eq.setAuto()
+      }
       this.eq.setGenre(this.station.genre)
     }
     this.eqView = this.eq.getState()

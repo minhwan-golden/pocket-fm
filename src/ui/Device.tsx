@@ -6,9 +6,8 @@ import { browseStations } from '../api.ts'
 import { blip } from '../click.ts'
 import { usePlayer } from '../player/PlayerProvider.tsx'
 import { loadClick, saveClick } from '../storage.ts'
-import { Lcd } from './Lcd.tsx'
 import { selectable, type Row, type Screen } from './types.ts'
-import { Wheel } from './Wheel.tsx'
+import { Y2k } from './Y2k.tsx'
 
 export function Device() {
   const player = usePlayer()
@@ -19,7 +18,6 @@ export function Device() {
   const [krMore, setKrMore] = useState(false)
   const [krOffset, setKrOffset] = useState(0)
   const [clickOn, setClickOn] = useState(() => loadClick())
-  const [volumeToast, setVolumeToast] = useState<number | null>(null)
   const screen = stack[stack.length - 1] ?? { kind: 'stations', index: 0 }
 
   useEffect(() => {
@@ -196,89 +194,37 @@ export function Device() {
 
   function changeVolume(delta: number) {
     blip()
-    const next = player.bumpVolume(delta * 0.05)
-    setVolumeToast(next)
-    window.setTimeout(() => setVolumeToast((current) => (current === next ? null : current)), 900)
+    player.bumpVolume(delta * 0.05)
   }
 
-  const playing = player.state.status === 'playing' || player.state.status === 'buffering' || player.state.status === 'resolving'
-  const led = player.state.status === 'error' ? 'err' : player.state.status === 'playing' ? 'on' : player.state.status === 'buffering' || player.state.status === 'resolving' ? 'wait' : ''
+  const cursor = choices[index]
+  const cursorId = cursor?.type === 'station' ? cursor.station.id : cursor?.type === 'action' ? cursor.id : null
 
   return (
-    <div className="stage">
-      <div className="device">
-        <div className="screw a" />
-        <div className="screw b" />
-        <div className="screw c" />
-        <div className="screw d" />
-        <div className="topline">
-          <div className="brand">POCKET<span>FM</span></div>
-          <div className="model">PF-2004</div>
-          <div className={`led ${led}`} />
-        </div>
-        <div className="grill" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} />)}</div>
-        <Lcd
-          screen={screen}
-          rows={rows}
-          index={index}
-          state={player.state}
-          favorite={player.state.station ? player.isFavorite(player.state.station.id) : false}
-          volumeToast={volumeToast}
-          clickOn={clickOn}
-          onPick={(row) => {
-            if (row.type === 'station') playStation(row.station, queueFor(screen, row.station, kr, player.favorites, player.recent))
-            else runAction(row.id)
-          }}
-          onQuery={(q) => {
-            if (screen.kind === 'search') patch({ ...screen, q })
-          }}
-          onMode={(mode) => {
-            blip()
-            if (screen.kind === 'search') patch({ ...screen, mode })
-          }}
-          onFavorite={() => {
-            blip()
-            if (player.state.station) player.toggleFavorite(player.state.station)
-          }}
-          onStations={() => {
-            blip()
-            setStack([{ kind: 'stations', index: 0 }])
-          }}
-          onMirror={() => {
-            blip()
-            player.nextMirror()
-          }}
-          onEqAuto={() => {
-            blip()
-            player.setEqAuto()
-          }}
-          onEqManual={(preset) => {
-            blip()
-            player.setEqManual(preset)
-          }}
-          readEqBands={() => player.readEqBands()}
-        />
-        <Wheel
-          playing={playing}
-          onMenu={onMenu}
-          onPrev={() => {
-            blip()
-            player.skip(-1)
-          }}
-          onNext={() => {
-            blip()
-            player.skip(1)
-          }}
-          onPlay={() => {
-            blip()
-            player.toggle()
-          }}
-          onSelect={activate}
-          onStep={step}
-          onVolume={changeVolume}
-        />
-      </div>
-    </div>
+    <Y2k
+      screen={screen}
+      cursorId={cursorId}
+      kr={kr}
+      krLoading={krLoading}
+      krError={krError}
+      krMore={krMore}
+      clickOn={clickOn}
+      onStations={() => { blip(); setStack([{ kind: 'stations', index: 0 }]) }}
+      onSearch={() => { blip(); push({ kind: 'search', index: 0, mode: 'name', q: '', results: [], loading: false, error: null, searched: false }) }}
+      onFavorites={() => { blip(); push({ kind: 'favorites', index: 0 }) }}
+      onMenu={() => { blip(); push({ kind: 'menu', index: 0 }) }}
+      onRecent={() => { blip(); push({ kind: 'recent', index: 0 }) }}
+      onSleep={() => { blip(); push({ kind: 'sleep', index: 0 }) }}
+      onSettings={() => { blip(); push({ kind: 'settings', index: 0 }) }}
+      onNow={() => { blip(); setStack([{ kind: 'now' }]) }}
+      onToggleClick={() => { const next = !clickOn; setClickOn(next); saveClick(next) }}
+      onRetryKr={() => { void loadKr(0, false) }}
+      onMoreKr={() => { void loadKr(krOffset, true) }}
+      onQuery={(q) => { if (screen.kind === 'search') patch({ ...screen, q }) }}
+      onMode={(mode) => { blip(); if (screen.kind === 'search') patch({ ...screen, mode }) }}
+      onRunSearch={() => { if (screen.kind === 'search') void runSearch(screen) }}
+      onPlay={playStation}
+    />
   )
 }
 

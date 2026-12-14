@@ -9,7 +9,7 @@ export const BAND_COUNT = 8
 
 const BAND_EDGES = [40, 100, 200, 400, 800, 1600, 3200, 6400, 14000]
 
-export type EqControl = 'auto' | 'music' | 'talk' | 'off'
+export type EqControl = 'auto' | 'music' | 'talk' | 'classical' | 'acoustic' | 'off'
 
 export type AutoEqState = {
   supported: boolean
@@ -22,7 +22,7 @@ export type AutoEqState = {
 }
 
 export type AutoEqController = {
-  setManual(preset: 'music' | 'talk' | 'off'): void
+  setManual(preset: 'music' | 'talk' | 'classical' | 'acoustic' | 'off'): void
   setAuto(): void
   setGenre(genre?: string): void
   getBands(): number[]
@@ -126,14 +126,14 @@ export function attach(media: HTMLMediaElement, audioContext?: AudioContext): Au
 
   function mode(): AutoEqState['mode'] {
     if (control === 'off') return 'off'
-    if (control === 'music' || control === 'talk') return control
-    return detected()
+    if (control === 'talk') return 'talk'
+    if (control === 'auto') return detected()
+    return 'music'
   }
 
   function preset(): EqPresetName {
     if (control === 'off') return 'off'
-    if (control === 'talk') return 'talk'
-    if (control === 'music') return presetFor('music', genre)
+    if (control === 'talk' || control === 'music' || control === 'classical' || control === 'acoustic') return control
     return presetFor(detected(), genre)
   }
 
@@ -269,7 +269,7 @@ export function attach(media: HTMLMediaElement, audioContext?: AudioContext): Au
   }
 
   return {
-    setManual(next) {
+    setManual(next: 'music' | 'talk' | 'classical' | 'acoustic' | 'off') {
       if (destroyed) return
       control = next
       retarget(false)

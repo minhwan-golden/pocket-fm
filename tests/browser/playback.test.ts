@@ -50,21 +50,21 @@ function track(page: Page, bucket: string[]) {
 }
 
 async function openStation(page: Page, name: RegExp) {
-  const listed = page.getByRole('button', { name })
-  if (!(await listed.count())) {
-    const back = page.getByRole('button', { name: '방송', exact: true })
-    if (await back.count()) await back.click()
+  const button = page.locator('.pf-app').getByRole('button', { name }).first()
+  if (!(await button.isVisible().catch(() => false))) {
+    const back = page.locator('.pf-app').getByRole('button', { name: '방송 목록' })
+    if (await back.isVisible().catch(() => false)) await back.click()
+    else await page.locator('.pf-app').getByRole('button', { name: '접기' }).click()
   }
-  const button = page.getByRole('button', { name })
   await button.waitFor({ timeout: 15_000 })
   await button.click()
 }
 
 async function waitUntilPlaying(page: Page) {
   await page.waitForFunction(() => {
-    const status = document.querySelector('.status')?.textContent ?? ''
+    const text = document.querySelector('.pf-app .pf-player-lcd')?.textContent ?? ''
     const media = document.querySelector('audio, video') as HTMLMediaElement | null
-    return status.includes('재생 중') && !!media && !media.paused && media.currentTime > 0.2
+    return text.includes('재생 중') && !!media && !media.paused && media.currentTime > 0.2
   }, undefined, { timeout: 45_000 })
   const first = await page.evaluate(() => (document.querySelector('audio, video') as HTMLMediaElement).currentTime)
   await page.waitForTimeout(1200)
@@ -114,8 +114,8 @@ async function shot(page: Page, name: string) {
 test('two stations play, the LCD shows 음악 or 토크, and manual EQ leaves auto', { timeout: 120_000 }, async () => {
   const csp: string[] = []
   const context = await browser!.newContext({
-    viewport: { width: 480, height: 960 },
-    recordVideo: { dir: '/tmp/pocket-eq-video', size: { width: 480, height: 960 } },
+    viewport: { width: 390, height: 844 },
+    recordVideo: { dir: '/tmp/pocket-eq-video', size: { width: 390, height: 844 } },
   })
   const page = await context.newPage()
   track(page, csp)
@@ -125,26 +125,28 @@ test('two stations play, the LCD shows 음악 or 토크, and manual EQ leaves au
     if (/\.m3u8|\/api\/media|\/api\/resolve/.test(url)) mediaUrls.push(`${res.status()} ${url.slice(0, 180)}`)
   })
   await page.goto(base)
+  await shot(page, 'redesign-list')
   await openStation(page, /KBS 쿨FM/)
   await waitUntilPlaying(page)
-  const firstLabel = (await page.locator('.eq-mode').innerText()).trim()
+  const firstLabel = (await page.locator('.pf-app .pf-l3').innerText()).trim()
   assert.match(firstLabel, /음악|토크/)
   const cross = await page.evaluate(() => (document.querySelector('audio, video') as HTMLMediaElement).crossOrigin)
   assert.equal(cross, 'anonymous')
-  await shot(page, 'eq-kbs-cool')
+  await shot(page, 'redesign-player')
 
-  await page.locator('.eq-keys button', { hasText: '토크' }).click()
-  await page.waitForFunction(() => document.querySelector('.eq-mode')?.getAttribute('data-eq-mode') === 'talk')
-  assert.equal((await page.locator('.eq-mode').innerText()).trim(), '토크')
-  await shot(page, 'eq-manual-talk')
-  await page.locator('.eq-keys button', { hasText: '자동' }).click()
-  await page.waitForFunction(() => document.querySelector('.eq-keys button.on')?.textContent?.includes('자동'))
+  await page.locator('.pf-app .pf-eq').click()
+  await page.getByRole('button', { name: '말소리 또렷' }).click()
+  await page.waitForFunction(() => document.querySelector('[data-eq-mode]')?.getAttribute('data-eq-mode') === 'talk')
+  await shot(page, 'redesign-eq')
+  await page.locator('.pf-sheet').getByRole('button', { name: '닫기' }).click()
 
   await openStation(page, /CBS 음악FM/)
   await waitUntilPlaying(page)
-  const secondLabel = (await page.locator('.eq-mode').innerText()).trim()
+  const secondLabel = (await page.locator('.pf-app .pf-l3').innerText()).trim()
   assert.match(secondLabel, /음악|토크/)
-  await shot(page, 'eq-cbs-music')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await shot(page, 'redesign-desktop')
+  await shot(page, 'redesign-cbs')
   assert.deepEqual(csp.filter((line) => /Content Security Policy|Refused to/.test(line)), [])
   console.log('playback resources', mediaUrls.slice(0, 12).join('\n'))
   await context.close()
@@ -165,13 +167,13 @@ test('iPhone Safari keeps playback and explains that EQ is unavailable', { timeo
   await page.goto(base)
   await openStation(page, /SBS 파워FM/)
   await waitUntilPlaying(page)
-  const notice = await page.locator('[data-eq-notice]').innerText()
-  assert.match(notice, /아이폰·사파리/)
-  const disabled = await page.locator('.eq-keys button:disabled').count()
-  assert.equal(disabled, 4)
+  const notice = await page.locator('.only-mobile [data-eq-notice]').innerText()
+  assert.match(notice, /아이폰·아이패드/)
+  assert.match(await page.locator('.only-mobile .pf-volnote').innerText(), /기기 버튼/)
+  assert.equal(await page.locator('.only-mobile .pf-eq').isDisabled(), true)
   const cross = await page.evaluate(() => (document.querySelector('audio, video') as HTMLMediaElement | null)?.getAttribute('crossorigin'))
   assert.equal(cross, null)
-  await shot(page, 'eq-ios-notice')
+  await shot(page, 'redesign-ios')
   assert.deepEqual(csp.filter((line) => /Content Security Policy|Refused to/.test(line)), [])
   await context.close()
 })

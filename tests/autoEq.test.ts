@@ -147,7 +147,22 @@ test('genre metadata picks the music curve and the starting class', () => {
   assert.equal(PRESETS.off.trimDb, 0)
 })
 
-test('iPhone, iPad, and desktop Safari cannot host the EQ graph', () => {
+test('browser stations keep tags and bitrate for EQ presets', async () => {
+  const { toStation } = await import('../server/radiobrowser.ts')
+  const station = toStation({
+    stationuuid: 'abc',
+    name: 'Test FM',
+    tags: 'pop, dance',
+    bitrate: 128,
+    codec: 'AAC',
+  })
+  assert.equal(station?.tags, 'pop, dance')
+  assert.equal(station?.bitrate, 128)
+  assert.equal(station?.genre, 'pop')
+  assert.equal(station?.codec, 'AAC')
+})
+
+test('iPhone and iPad cannot host the EQ graph; desktop Safari can', () => {
   const chrome = {
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     hasAudioContext: true,
@@ -175,9 +190,9 @@ test('iPhone, iPad, and desktop Safari cannot host the EQ graph', () => {
   assert.equal(isUnsupportedEnvironment(chrome), false)
   assert.equal(isUnsupportedEnvironment(android), false)
   assert.equal(isUnsupportedEnvironment(firefox), false)
+  assert.equal(isUnsupportedEnvironment(safari), false)
   assert.equal(isUnsupportedEnvironment(iphone), true)
   assert.equal(isUnsupportedEnvironment(ipadChrome), true)
-  assert.equal(isUnsupportedEnvironment(safari), true)
   assert.equal(isUnsupportedEnvironment({ userAgent: chrome.userAgent, platform: 'MacIntel', maxTouchPoints: 5, hasAudioContext: true }), true)
   assert.equal(isUnsupportedEnvironment({ ...chrome, hasAudioContext: false }), true)
   assert.ok(UNSUPPORTED_NOTICE.includes('EQ'))

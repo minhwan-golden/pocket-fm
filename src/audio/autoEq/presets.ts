@@ -52,3 +52,20 @@ export function presetFor(mode: 'music' | 'talk' | 'off', genre?: string): EqPre
 export function dbToGain(db: number): number {
   return Math.pow(10, db / 20)
 }
+
+/** Names shown on the LCD and the EQ sheet. Gains are the five drawn bands. */
+export const PRESET_LABEL: Record<EqPresetName, string> = {
+  music: '팝 부스트',
+  talk: '말소리 또렷',
+  classical: '클래식 와이드',
+  acoustic: 'AM 보정',
+  off: '원음 그대로',
+}
+
+export const PRESET_GAINS: Record<EqPresetName, [number, number, number, number, number]> = {
+  music: [3.5, -1, 0.5, 2, 2.5],
+  talk: [-7, -3.5, 2, 4.5, 1.5],
+  classical: [1.5, 0, -2, 1, 1],
+  acoustic: [2, -1, 0, 0.5, 0.5],
+  off: [0, 0, 0, 0, 0],
+}
