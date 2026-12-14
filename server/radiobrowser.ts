@@ -86,6 +86,7 @@ export function toStation(raw: RbStation): Station | null {
     source: 'browser',
     name: raw.name,
     freq: firstTag(raw.tags),
+    genre: firstTag(raw.tags),
     city: countryLabel(raw.countrycode, raw.country),
     group: '라디오 브라우저',
     favicon,

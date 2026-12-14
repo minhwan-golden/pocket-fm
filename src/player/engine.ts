@@ -1,4 +1,5 @@
 import type Hls from 'hls.js'
+import { attach, isUnsupportedEnvironment, SILENCE_NOTICE, UNSUPPORTED_NOTICE, type AutoEqController, type AutoEqState, type EqControl } from '../audio/autoEq/index.ts'
 import { CURATED } from '../../shared/stations.ts'
 import { isHlsUrl, sleepFadeVolume } from '../../shared/media.ts'
 import type { Station } from '../../shared/types.ts'
@@ -17,6 +18,24 @@ export type PlayerSnapshot = {
   mirrorCount: number
   resolveCount: number
   queue: Station[]
+  eq: AutoEqState
+}
+
+const EQ_IDLE: AutoEqState = {
+  supported: true,
+  control: 'auto',
+  mode: 'music',
+  preset: 'music',
+  notice: null,
+  fault: null,
+  score: 0,
+}
+
+function initialEq(): AutoEqState {
+  if (typeof navigator !== 'undefined' && isUnsupportedEnvironment()) {
+    return { ...EQ_IDLE, supported: false, control: 'off', mode: 'off', preset: 'off', notice: UNSUPPORTED_NOTICE, fault: 'unsupported' }
+  }
+  return { ...EQ_IDLE }
 }
 
 const FAIL_MESSAGE = '이 방송을 재생하지 못했어요. 전파가 약하거나 주소가 막혀 있어요.'
@@ -56,6 +75,14 @@ export class RadioEngine {
   private sleepTimer: ReturnType<typeof setInterval> | null = null
   private sleepNote: string | null = null
   private sleepNoteTimer: ReturnType<typeof setTimeout> | null = null
+  private audioCtx: AudioContext | null = null
+  private eq: AutoEqController | null = null
+  private eqMedia: HTMLMediaElement | null = null
+  private eqView: AutoEqState = initialEq()
+  private eqControl: EqControl = 'auto'
+  private eqBlocked = false
+  private eqGenreFor: string | null = null
+  private discardMedia = false
 
   constructor() {
     this.bindSession()
@@ -85,6 +112,7 @@ export class RadioEngine {
       mirrorCount: this.urls.length,
       resolveCount: this.resolveCount,
       queue: this.queue,
+      eq: this.eqView,
     }
   }
 
@@ -96,6 +124,7 @@ export class RadioEngine {
   }
 
   async play(station: Station, queue?: Station[]) {
+    this.prepareAudio()
     this.token += 1
     const token = this.token
     this.station = station
@@ -128,6 +157,7 @@ export class RadioEngine {
 
   resume() {
     if (!this.station) return
+    this.prepareAudio()
     if (this.media && (this.hls || this.media.getAttribute('src')) && this.status === 'paused') {
       void this.media.play().then(() => {
         this.status = 'playing'
@@ -207,9 +237,36 @@ export class RadioEngine {
     this.emit()
   }
 
+  setEqAuto() {
+    if (!this.eqView.supported || this.eqBlocked) return
+    this.eqControl = 'auto'
+    this.eq?.setAuto()
+    if (this.eq) this.eqView = this.eq.getState()
+    else this.eqView = { ...this.eqView, control: 'auto' }
+    this.emit()
+  }
+
+  setEqManual(preset: 'music' | 'talk' | 'off') {
+    if (!this.eqView.supported || this.eqBlocked) return
+    this.eqControl = preset
+    this.eq?.setManual(preset)
+    if (this.eq) this.eqView = this.eq.getState()
+    else this.eqView = { ...this.eqView, control: preset, mode: preset === 'off' ? 'off' : preset, preset: preset === 'off' ? 'off' : preset }
+    this.emit()
+  }
+
+  readEqBands(): number[] {
+    return this.eq?.getBands() ?? [0, 0, 0, 0, 0, 0, 0, 0]
+  }
+
   dispose() {
     this.token += 1
     this.cancelSleep(false)
+    this.eq?.destroy()
+    this.eq = null
+    this.eqMedia = null
+    void this.audioCtx?.close()
+    this.audioCtx = null
     this.destroyGraph()
     this.media?.remove()
     this.media = null
@@ -254,6 +311,10 @@ export class RadioEngine {
 
     this.destroyGraph()
     const media = this.ensureMedia(this.preferVideo)
+    // CORS must be set before src. A direct stream the analyser cannot read
+    // fails here and failCurrent falls through to the signed /api/media proxy.
+    if (this.wantsEq()) media.crossOrigin = 'anonymous'
+    else media.crossOrigin = null
     media.volume = this.audibleVolume()
     this.status = 'buffering'
     this.error = null
@@ -366,7 +427,11 @@ export class RadioEngine {
   }
 
   private ensureMedia(video: boolean): HTMLMediaElement {
-    if (this.media && this.mediaIsVideo === video) return this.media
+    if (this.media && this.mediaIsVideo === video && !this.discardMedia) return this.media
+    this.discardMedia = false
+    this.eq?.destroy()
+    this.eq = null
+    this.eqMedia = null
     this.destroyGraph()
     this.media?.remove()
     const element = document.createElement(video ? 'video' : 'audio')
@@ -388,6 +453,7 @@ export class RadioEngine {
       this.status = 'playing'
       this.error = null
       if (this.station) this.onPlayed?.(this.station)
+      this.syncEq()
       this.emit()
     }
     media.onwaiting = () => {
@@ -452,6 +518,75 @@ export class RadioEngine {
     this.sleepEnds = null
     this.sleepTotal = 0
     if (restore && this.media) this.media.volume = this.userVolume
+  }
+
+  private wantsEq(): boolean {
+    return this.eqView.supported && !this.eqBlocked
+  }
+
+  private prepareAudio() {
+    if (!this.wantsEq() || typeof window === 'undefined') return
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctx) return
+    if (!this.audioCtx || this.audioCtx.state === 'closed') this.audioCtx = new Ctx()
+    void this.audioCtx.resume()
+  }
+
+  private syncEq() {
+    if (!this.wantsEq() || !this.media) return
+    if (this.eq && this.eqMedia !== this.media) {
+      this.eq.destroy()
+      this.eq = null
+      this.eqMedia = null
+    }
+    if (!this.eq) {
+      const controller = attach(this.media, this.audioCtx ?? undefined)
+      const initial = controller.getState()
+      if (!initial.supported) {
+        this.eqView = initial
+        this.eqBlocked = true
+        controller.destroy()
+        return
+      }
+      this.eq = controller
+      this.eqMedia = this.media
+      if (this.eqControl === 'auto') controller.setAuto()
+      else controller.setManual(this.eqControl)
+      controller.subscribe((next) => {
+        if (next.fault === 'silence') {
+          this.recoverSilentEq()
+          return
+        }
+        this.eqView = next
+        this.emit()
+      })
+    }
+    if (this.station && this.eqGenreFor !== this.station.id) {
+      this.eqGenreFor = this.station.id
+      this.eq.setGenre(this.station.genre)
+    }
+    this.eqView = this.eq.getState()
+  }
+
+  private recoverSilentEq() {
+    if (this.eqBlocked) return
+    this.eqBlocked = true
+    this.eqView = {
+      supported: false,
+      control: 'off',
+      mode: 'off',
+      preset: 'off',
+      notice: SILENCE_NOTICE,
+      fault: 'silence',
+      score: 0,
+    }
+    const dead = this.eq
+    this.eq = null
+    this.eqMedia = null
+    dead?.destroy()
+    this.discardMedia = true
+    this.emit()
+    void this.attach(this.token)
   }
 
   private emit() {

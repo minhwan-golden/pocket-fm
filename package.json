@@ -8,9 +8,11 @@
   },
   "scripts": {
     "dev": "concurrently -k -n server,web -c blue,green \"tsx watch server/index.ts\" \"vite --host 0.0.0.0\"",
-    "build": "tsc --noEmit && vite build && esbuild server/index.ts --bundle --platform=node --format=esm --outfile=dist/server.js --packages=external",
+    "build:eq": "esbuild src/audio/autoEq/index.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=public/auto-eq.js",
+    "build": "tsc --noEmit && npm run build:eq && vite build && esbuild server/index.ts --bundle --platform=node --format=esm --outfile=dist/server.js --packages=external",
     "start": "NODE_ENV=production node dist/server.js",
     "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "tsx --test tests/browser/*.test.ts",
     "check:streams": "tsx scripts/check-streams.ts",
     "icons": "tsx scripts/make-icons.ts"
   },
@@ -30,6 +32,7 @@
     "@vitejs/plugin-react": "^5.1.0",
     "concurrently": "^9.2.1",
     "esbuild": "^0.28.0",
+    "playwright-core": "^1.66.0",
     "pngjs": "^7.0.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",

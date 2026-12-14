@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Station } from '../../shared/types.ts'
+import type { EqControl } from '../audio/autoEq/index.ts'
 import { RadioEngine, type PlayerSnapshot } from './engine.ts'
 import { loadFavorites, loadLast, loadRecent, loadVolume, saveFavorites, saveLast, saveRecent, saveVolume } from '../storage.ts'
 
@@ -16,6 +17,9 @@ type PlayerApi = {
   clearSleep: () => void
   toggleFavorite: (station: Station) => void
   isFavorite: (id: string) => boolean
+  setEqAuto: () => void
+  setEqManual: (preset: Exclude<EqControl, 'auto'>) => void
+  readEqBands: () => number[]
 }
 
 const PlayerContext = createContext<PlayerApi | null>(null)
@@ -91,6 +95,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         })
       },
       isFavorite: (id) => favorites.some((item) => item.id === id),
+      setEqAuto: () => engine.setEqAuto(),
+      setEqManual: (preset) => engine.setEqManual(preset),
+      readEqBands: () => engine.readEqBands(),
     }
   }, [engine, favorites, recent, state])
 
