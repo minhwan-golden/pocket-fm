@@ -92,6 +92,8 @@ export function toStation(raw: RbStation): Station | null {
     favicon,
     codec: raw.codec || undefined,
     hls: raw.hls === 1,
+    tags: raw.tags?.trim() || undefined,
+    bitrate: typeof raw.bitrate === 'number' && raw.bitrate > 0 ? raw.bitrate : undefined,
   }
 }
 

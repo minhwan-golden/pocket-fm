@@ -185,10 +185,25 @@ function presetFor(mode, genre) {
 function dbToGain(db) {
   return Math.pow(10, db / 20);
 }
+var PRESET_LABEL = {
+  music: "\uD31D \uBD80\uC2A4\uD2B8",
+  talk: "\uB9D0\uC18C\uB9AC \uB610\uB837",
+  classical: "\uD074\uB798\uC2DD \uC640\uC774\uB4DC",
+  acoustic: "AM \uBCF4\uC815",
+  off: "\uC6D0\uC74C \uADF8\uB300\uB85C"
+};
+var PRESET_GAINS = {
+  music: [3.5, -1, 0.5, 2, 2.5],
+  talk: [-7, -3.5, 2, 4.5, 1.5],
+  classical: [1.5, 0, -2, 1, 1],
+  acoustic: [2, -1, 0, 0.5, 0.5],
+  off: [0, 0, 0, 0, 0]
+};
 
 // src/audio/autoEq/support.ts
-var UNSUPPORTED_NOTICE = "\uC774 \uBE0C\uB77C\uC6B0\uC800(\uC544\uC774\uD3F0\xB7\uC0AC\uD30C\uB9AC)\uC5D0\uC11C\uB294 EQ\uB97C \uC9C0\uC6D0\uD558\uC9C0 \uC54A\uC544\uC694";
-var SILENCE_NOTICE = "\uC18C\uB9AC\uB97C \uBD84\uC11D\uD558\uC9C0 \uBABB\uD574 EQ\uB97C \uAED0\uC5B4\uC694";
+var UNSUPPORTED_NOTICE = "\uC544\uC774\uD3F0\xB7\uC544\uC774\uD328\uB4DC\uC5D0\uC11C\uB294 EQ\uB97C \uC4F8 \uC218 \uC5C6\uC5B4\uC694. \uBC29\uC1A1\uC740 \uADF8\uB300\uB85C \uB4E4\uC744 \uC218 \uC788\uC5B4\uC694.";
+var SILENCE_NOTICE = "EQ \uC801\uC6A9 \uBD88\uAC00";
+var IOS_SHEET = "\uC544\uC774\uD3F0\xB7\uC544\uC774\uD328\uB4DC\uC758 \uBAA8\uB4E0 \uBE0C\uB77C\uC6B0\uC800\uB294 Safari \uC5D4\uC9C4\uC744 \uC368\uC694. \uD654\uBA74\uC744 \uAEBC\uB3C4 \uBC29\uC1A1\uC774 \uB04A\uAE30\uC9C0 \uC54A\uB3C4\uB85D EQ\uB97C \uAEBC\uB450\uC5C8\uC5B4\uC694. EQ\uB294 PC\uB098 \uC548\uB4DC\uB85C\uC774\uB4DC\uC5D0\uC11C \uC4F8 \uC218 \uC788\uC5B4\uC694.";
 function readEnv(env) {
   const nav = typeof navigator !== "undefined" ? navigator : void 0;
   return {
@@ -197,11 +212,12 @@ function readEnv(env) {
     maxTouchPoints: env?.maxTouchPoints ?? nav?.maxTouchPoints ?? 0
   };
 }
-function isUnsupportedEnvironment(env) {
+function isIosDevice(env) {
   const { userAgent, platform, maxTouchPoints } = readEnv(env);
-  const ios = /iPhone|iPad|iPod/i.test(userAgent) || platform === "MacIntel" && maxTouchPoints > 1;
-  const desktopSafari = /Safari/i.test(userAgent) && /AppleWebKit/i.test(userAgent) && !/Chrome|Chromium|CriOS|Edg|EdgiOS|OPR|OPiOS|SamsungBrowser|Android|Firefox|FxiOS/i.test(userAgent);
-  if (ios || desktopSafari) return true;
+  return /iPhone|iPad|iPod/i.test(userAgent) || platform === "MacIntel" && maxTouchPoints > 1;
+}
+function isUnsupportedEnvironment(env) {
+  if (isIosDevice(env)) return true;
   if (env?.hasAudioContext === false) return true;
   if (env?.hasAudioContext !== true && typeof window !== "undefined") {
     const w = window;
@@ -298,13 +314,13 @@ function attach(media, audioContext) {
   }
   function mode() {
     if (control === "off") return "off";
-    if (control === "music" || control === "talk") return control;
-    return detected();
+    if (control === "talk") return "talk";
+    if (control === "auto") return detected();
+    return "music";
   }
   function preset() {
     if (control === "off") return "off";
-    if (control === "talk") return "talk";
-    if (control === "music") return presetFor("music", genre);
+    if (control === "talk" || control === "music" || control === "classical" || control === "acoustic") return control;
     return presetFor(detected(), genre);
   }
   function state() {
@@ -479,8 +495,11 @@ export {
   BAND_COUNT,
   CROSSFADE_SEC,
   EMA_TAU_SEC,
+  IOS_SHEET,
   MUSIC_HOLD_SEC,
   PRESETS,
+  PRESET_GAINS,
+  PRESET_LABEL,
   SILENCE_NOTICE,
   SILENCE_SEC,
   TALK_ENTER,
@@ -493,6 +512,7 @@ export {
   frameFeatures,
   genreFamily,
   initialModeForGenre,
+  isIosDevice,
   isUnsupportedEnvironment,
   presetFor,
   summarize,

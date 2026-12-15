@@ -23,19 +23,19 @@ function paint(size: number): Buffer {
       }
     }
   }
-  fill(0, 0, size, size, [12, 13, 14])
-  const m = Math.round(size * 0.06)
-  round(m, m, size - m, size - m, Math.round(size * 0.14), [48, 50, 55])
-  const lx = Math.round(size * 0.16)
-  const ly = Math.round(size * 0.2)
-  const lw = Math.round(size * 0.68)
-  const lh = Math.round(size * 0.34)
-  round(lx, ly, lx + lw, ly + lh, Math.round(size * 0.03), [8, 32, 18])
+  fill(0, 0, size, size, [217, 234, 255])
+  const m = Math.round(size * 0.08)
+  round(m, m, size - m, size - m, Math.round(size * 0.22), [110, 166, 245])
+  const lx = Math.round(size * 0.18)
+  const ly = Math.round(size * 0.34)
+  const lw = Math.round(size * 0.64)
+  const lh = Math.round(size * 0.28)
+  round(lx, ly, lx + lw, ly + lh, Math.round(size * 0.12), [240, 120, 190])
   const u = Math.max(2, Math.round(size / 32))
   const glyph = (ox: number, oy: number, rows: string[]) => {
     rows.forEach((row, y) => {
       ;[...row].forEach((cell, x) => {
-        if (cell === '1') fill(ox + x * u, oy + y * u, ox + (x + 1) * u, oy + (y + 1) * u, [190, 255, 150])
+        if (cell === '1') fill(ox + x * u, oy + y * u, ox + (x + 1) * u, oy + (y + 1) * u, [27, 42, 94])
       })
     })
   }
@@ -53,7 +53,7 @@ function paint(size: number): Buffer {
   for (let y = cy - r; y < cy + r; y++) {
     for (let x = cx - r; x < cx + r; x++) {
       const d = (x - cx) ** 2 + (y - cy) ** 2
-      if (d < r * r && d > (r - u * 2) ** 2) set(x, y, 190, 194, 200)
+      if (d < r * r && d > (r - u * 2) ** 2) set(x, y, 255, 255, 255)
     }
   }
   return PNG.sync.write(png)

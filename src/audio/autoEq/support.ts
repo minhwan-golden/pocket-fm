@@ -1,5 +1,7 @@
-export const UNSUPPORTED_NOTICE = '이 브라우저(아이폰·사파리)에서는 EQ를 지원하지 않아요'
-export const SILENCE_NOTICE = '소리를 분석하지 못해 EQ를 껐어요'
+export const UNSUPPORTED_NOTICE = '아이폰·아이패드에서는 EQ를 쓸 수 없어요. 방송은 그대로 들을 수 있어요.'
+export const SILENCE_NOTICE = 'EQ 적용 불가'
+export const IOS_SHEET =
+  '아이폰·아이패드의 모든 브라우저는 Safari 엔진을 써요. 화면을 꺼도 방송이 끊기지 않도록 EQ를 꺼두었어요. EQ는 PC나 안드로이드에서 쓸 수 있어요.'
 
 export type UaEnv = {
   userAgent?: string
@@ -17,21 +19,18 @@ function readEnv(env?: UaEnv): Required<Pick<UaEnv, 'userAgent' | 'platform' | '
   }
 }
 
+/** Every iOS browser is WebKit, including Chrome and Firefox on iPhone and iPad. */
+export function isIosDevice(env?: UaEnv): boolean {
+  const { userAgent, platform, maxTouchPoints } = readEnv(env)
+  return /iPhone|iPad|iPod/i.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1)
+}
+
 /**
- * WebKit outputs silence from MediaElementAudioSourceNode for HLS
- * (WebKit bugs 180696 and 306493). Every iOS browser is WebKit, and so is
- * desktop Safari. Those never call createMediaElementSource.
- * A Mac with a touch screen is treated as an iPad, which also uses WebKit
- * when it requests the desktop site.
+ * iOS never calls createMediaElementSource: WebKit bugs 180696 and 306493
+ * silence HLS. Desktop Safari keeps EQ and falls back to the media proxy.
  */
 export function isUnsupportedEnvironment(env?: UaEnv): boolean {
-  const { userAgent, platform, maxTouchPoints } = readEnv(env)
-  const ios = /iPhone|iPad|iPod/i.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1)
-  const desktopSafari =
-    /Safari/i.test(userAgent) &&
-    /AppleWebKit/i.test(userAgent) &&
-    !/Chrome|Chromium|CriOS|Edg|EdgiOS|OPR|OPiOS|SamsungBrowser|Android|Firefox|FxiOS/i.test(userAgent)
-  if (ios || desktopSafari) return true
+  if (isIosDevice(env)) return true
   if (env?.hasAudioContext === false) return true
   if (env?.hasAudioContext !== true && typeof window !== 'undefined') {
     const w = window as unknown as { AudioContext?: unknown; webkitAudioContext?: unknown }

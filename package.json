@@ -17,9 +17,11 @@
     "icons": "tsx scripts/make-icons.ts"
   },
   "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
     "express": "^4.21.2",
     "galmuri": "^2.40.3",
     "hls.js": "^1.6.13",
+    "pretendard": "^1.3.9",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

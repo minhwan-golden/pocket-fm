@@ -13,6 +13,7 @@ type PlayerApi = {
   skip: (delta: number) => void
   nextMirror: () => void
   bumpVolume: (delta: number) => number
+  setVolume: (value: number) => void
   startSleep: (minutes: number) => void
   clearSleep: () => void
   toggleFavorite: (station: Station) => void
@@ -84,6 +85,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         engine.bumpVolume(delta)
         return engine.snapshot().volume
       },
+      setVolume: (value) => engine.setVolume(value),
       startSleep: (minutes) => engine.startSleep(minutes * 60_000),
       clearSleep: () => engine.clearSleep(),
       toggleFavorite: (station) => {

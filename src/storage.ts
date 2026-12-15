@@ -5,6 +5,7 @@ const RECENT = 'pocketfm.v1.recent'
 const VOLUME = 'pocketfm.v1.volume'
 const CLICK = 'pocketfm.v1.click'
 const LAST = 'pocketfm.v1.last'
+const SAFARI = 'pocketfm.v1.safariDismissed'
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -54,4 +55,12 @@ export function loadLast(): Station | null {
 
 export function saveLast(station: Station) {
   localStorage.setItem(LAST, JSON.stringify(station))
+}
+
+export function loadSafariDismissed(): boolean {
+  return localStorage.getItem(SAFARI) === '1'
+}
+
+export function saveSafariDismissed() {
+  localStorage.setItem(SAFARI, '1')
 }

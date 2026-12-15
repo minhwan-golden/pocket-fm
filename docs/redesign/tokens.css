@@ -1,0 +1,74 @@
+/* Pocket FM — "클리어 젤리 Y2K" design tokens (v1). Drop into src/styles.css :root or import first. */
+@font-face { font-family: "Pretendard"; font-weight: 400; font-display: swap; src: url("html/fonts/Pretendard-Regular.otf") format("opentype"); }
+@font-face { font-family: "Pretendard"; font-weight: 500; font-display: swap; src: url("html/fonts/Pretendard-Medium.otf") format("opentype"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; font-display: swap; src: url("html/fonts/Pretendard-SemiBold.otf") format("opentype"); }
+@font-face { font-family: "Pretendard"; font-weight: 700; font-display: swap; src: url("html/fonts/Pretendard-Bold.otf") format("opentype"); }
+@font-face { font-family: "Galmuri11"; font-weight: 400; font-display: swap; src: url("html/fonts/Galmuri11.ttf") format("truetype"); }
+@font-face { font-family: "Galmuri14"; font-weight: 400; font-display: swap; src: url("html/fonts/Galmuri14.ttf") format("truetype"); }
+@font-face { font-family: "Fredoka"; font-weight: 300 700; font-display: swap; src: url("html/fonts/Fredoka.ttf") format("truetype"); }
+
+:root {
+  /* ---- color: blue base + pink accent + navy ink (+ pale-green LCD) ---- */
+  --pf-blue-50:  #EEF5FF;
+  --pf-blue-100: #DCEBFF;
+  --pf-blue-200: #BCD9FF;
+  --pf-blue-300: #8EC5FF;   /* plastic body light  (widget 124,190,255) */
+  --pf-blue-400: #6AA6F5;
+  --pf-blue-500: #4680E8;   /* plastic body deep   (widget 70,128,232)  */
+  --pf-navy-600: #3A57A8;
+  --pf-navy-700: #243A80;   /* outline + glyph ink (widget 36,58,128)   */
+  --pf-navy-900: #1B2A5E;   /* primary text */
+  --pf-pink-200: #FFD3EA;
+  --pf-pink-300: #FFB0DC;
+  --pf-pink-400: #F078BE;   /* the single accent (widget FM pill) */
+  --pf-pink-500: #E04FA2;
+  --pf-pink-600: #C0307F;   /* small pink text on light bg (AA) */
+  --pf-lilac-100: #EADCFB;  /* backdrop only */
+  --pf-lcd-hi: #BED6C1;
+  --pf-lcd-lo: #A3BFA9;
+  --pf-lcd-ink: #1F3558;    /* LCD text */
+  --pf-danger: #E8457E;     /* errors only */
+  --pf-danger-bg: #FFE3EE;
+
+  --pf-text:        var(--pf-navy-900);
+  --pf-text-2:      #4A5F9A;   /* secondary, AA on glass */
+  --pf-text-3:      #7D8DB8;   /* hints / disabled only */
+  --pf-outline:     var(--pf-navy-700);
+  --pf-hairline:    rgba(36, 58, 128, .16);
+
+  --pf-bg: linear-gradient(165deg, #D9EAFF 0%, #E9DDFB 52%, #FFE1F0 100%);
+  --pf-glass:        rgba(255, 255, 255, .58);
+  --pf-glass-strong: rgba(255, 255, 255, .78);
+  --pf-glass-border: rgba(255, 255, 255, .9);
+  --pf-scrim:        rgba(27, 42, 94, .38);
+
+  /* ---- type ---- */
+  --pf-font-ui:   "Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --pf-font-lcd:  "Galmuri14", "Galmuri11", ui-monospace, monospace;   /* LCD-style text only */
+  --pf-font-lcd-s:"Galmuri11", ui-monospace, monospace;
+  --pf-font-logo: "Fredoka", "Pretendard", sans-serif;
+
+  /* ---- spacing (4px grid) ---- */
+  --pf-s-1: 4px;  --pf-s-2: 8px;  --pf-s-3: 12px; --pf-s-4: 16px;
+  --pf-s-5: 20px; --pf-s-6: 24px; --pf-s-8: 32px; --pf-s-10: 40px;
+  --pf-gutter: 20px;
+
+  /* ---- radii ---- */
+  --pf-r-xs: 8px; --pf-r-sm: 12px; --pf-r-md: 18px; --pf-r-lg: 24px; --pf-r-xl: 32px; --pf-r-pill: 999px;
+
+  /* ---- shadow / blur ---- */
+  --pf-blur: 18px;
+  --pf-sh-card:  0 6px 18px rgba(60, 90, 190, .16);
+  --pf-sh-float: 0 12px 32px rgba(60, 90, 190, .28);
+  --pf-jelly-lip: 0 3px 0 var(--pf-navy-600);                 /* chunky "pressable" lip */
+  --pf-jelly-gloss: inset 0 2px 0 rgba(255,255,255,.95), inset 0 -4px 0 rgba(36,58,128,.16);
+  --pf-lcd-inset: inset 0 3px 6px rgba(20,36,60,.38), inset 0 0 0 1px rgba(255,255,255,.25);
+
+  /* ---- motion ---- */
+  --pf-ease: cubic-bezier(.2, .9, .3, 1.2);   /* slight overshoot = jelly */
+  --pf-dur-fast: 120ms; --pf-dur: 220ms; --pf-dur-slow: 420ms;
+
+  /* ---- layout ---- */
+  --pf-bp-tablet: 640px; --pf-bp-desktop: 1024px; --pf-bp-wide: 1440px;
+  --pf-tap: 44px;
+}
