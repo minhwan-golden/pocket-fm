@@ -19,6 +19,9 @@ type Props = {
   onFavorite: () => void
   onStations: () => void
   onMirror: () => void
+  onEqAuto: () => void
+  onEqManual: (preset: 'music' | 'talk' | 'off') => void
+  readEqBands: () => number[]
 }
 
 const STATUS: Record<PlayerSnapshot['status'], string> = {
@@ -62,6 +65,9 @@ export function Lcd(props: Props) {
               onFavorite={props.onFavorite}
               onStations={props.onStations}
               onMirror={props.onMirror}
+              onEqAuto={props.onEqAuto}
+              onEqManual={props.onEqManual}
+              readEqBands={props.readEqBands}
             />
           ) : (
             <ListScreen {...props} />
@@ -149,14 +155,24 @@ function NowPlaying({
   onFavorite,
   onStations,
   onMirror,
+  onEqAuto,
+  onEqManual,
+  readEqBands,
 }: {
   state: PlayerSnapshot
   favorite: boolean
   onFavorite: () => void
   onStations: () => void
   onMirror: () => void
+  onEqAuto: () => void
+  onEqManual: (preset: 'music' | 'talk' | 'off') => void
+  readEqBands: () => number[]
 }) {
   const station = state.station
+  const eq = state.eq
+  const live = state.status === 'playing' || state.status === 'buffering'
+  const modeText = !eq.supported ? '' : eq.mode === 'talk' ? '토크' : eq.mode === 'music' ? '음악' : eq.control === 'off' ? '끄기' : ''
+  const showMode = Boolean(modeText) && (live || eq.control !== 'auto')
   return (
     <div className="now">
       {station ? <Badge station={station} /> : <div className="badge">FM</div>}
@@ -165,6 +181,19 @@ function NowPlaying({
       <p className={state.status === 'error' ? 'status err' : 'status'}>
         {state.status === 'error' ? state.error || STATUS.error : state.sleepNote || STATUS[state.status]}
       </p>
+      <div className="eq-line">
+        <span className="eq-mode" data-eq-mode={showMode ? eq.mode : ''} aria-live="polite">
+          {showMode ? modeText : ''}
+        </span>
+        <EqBars read={readEqBands} />
+      </div>
+      <div className="eq-keys">
+        <button type="button" className={eq.supported && eq.control === 'auto' ? 'on' : ''} disabled={!eq.supported} onClick={onEqAuto}>자동</button>
+        <button type="button" className={eq.supported && eq.control === 'music' ? 'on' : ''} disabled={!eq.supported} onClick={() => onEqManual('music')}>음악</button>
+        <button type="button" className={eq.supported && eq.control === 'talk' ? 'on' : ''} disabled={!eq.supported} onClick={() => onEqManual('talk')}>토크</button>
+        <button type="button" className={eq.supported && eq.control === 'off' ? 'on' : ''} disabled={!eq.supported} onClick={() => onEqManual('off')}>끄기</button>
+      </div>
+      {eq.notice && <p className="note eq-note" data-eq-notice={eq.notice}>{eq.notice}</p>}
       {state.mirrorCount > 1 && station && (
         <p className="dim center">주소 {state.mirrorIndex + 1}/{state.mirrorCount}</p>
       )}
@@ -183,6 +212,38 @@ function NowPlaying({
         <p className="note">재생을 다시 누르면 주소를 새로 받습니다.</p>
       )}
     </div>
+  )
+}
+
+function EqBars({ read }: { read: () => number[] }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const readRef = useRef(read)
+  readRef.current = read
+  useEffect(() => {
+    let frame = 0
+    const tick = () => {
+      const el = ref.current
+      if (el) {
+        const bands = readRef.current()
+        const kids = el.children
+        for (let i = 0; i < kids.length; i++) kids[i].className = 'b' + (bands[i] ?? 0)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return (
+    <span className="eq-bars" ref={ref} aria-hidden="true">
+      <i className="b0" />
+      <i className="b0" />
+      <i className="b0" />
+      <i className="b0" />
+      <i className="b0" />
+      <i className="b0" />
+      <i className="b0" />
+      <i className="b0" />
+    </span>
   )
 }
 

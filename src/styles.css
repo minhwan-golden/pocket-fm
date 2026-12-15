@@ -358,6 +358,70 @@ button {
 .status { margin: 4px 0 0; min-height: 16px; }
 .status.err { color: #ffd0d0; }
 
+.eq-line {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  min-height: 16px;
+  margin-top: 4px;
+}
+
+.eq-mode {
+  min-width: 28px;
+  color: var(--ink-hot);
+}
+
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.eq-bars i {
+  display: block;
+  width: 3px;
+  height: 14px;
+  background: var(--ink);
+  transform-origin: bottom center;
+  transform: scaleY(0.12);
+}
+
+.eq-bars i.b0 { transform: scaleY(0.12); }
+.eq-bars i.b1 { transform: scaleY(0.24); }
+.eq-bars i.b2 { transform: scaleY(0.36); }
+.eq-bars i.b3 { transform: scaleY(0.48); }
+.eq-bars i.b4 { transform: scaleY(0.62); }
+.eq-bars i.b5 { transform: scaleY(0.74); }
+.eq-bars i.b6 { transform: scaleY(0.86); }
+.eq-bars i.b7 { transform: scaleY(1); }
+
+.eq-keys {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.eq-keys button {
+  background: transparent;
+  border: 2px solid rgba(200, 255, 154, 0.45);
+  color: var(--ink);
+  padding: 2px 6px;
+  text-shadow: none;
+}
+
+.eq-keys button.on {
+  background: var(--ink);
+  color: var(--lcd);
+  border-color: var(--ink);
+}
+
+.eq-keys button:disabled { opacity: 0.4; }
+
+.eq-note { text-align: center; }
+
 .soft {
   display: flex;
   justify-content: space-between;
@@ -483,7 +547,7 @@ button {
   text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.8);
 }
 
-.cap:active, .hub:active, .vols button:active, .soft button:active, .chip:active, .row:active {
+.cap:active, .hub:active, .vols button:active, .soft button:active, .chip:active, .row:active, .eq-keys button:active {
   transform: translateY(2px);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
 }

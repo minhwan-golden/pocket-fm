@@ -7,6 +7,8 @@ export type Station = {
   freq?: string
   city?: string
   group?: string
+  /** Radio-browser tag or a known curated genre. The EQ uses it as a hint. */
+  genre?: string
   favicon?: string
   codec?: string
   hls?: boolean

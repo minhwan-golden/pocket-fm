@@ -248,6 +248,15 @@ export function Device() {
             blip()
             player.nextMirror()
           }}
+          onEqAuto={() => {
+            blip()
+            player.setEqAuto()
+          }}
+          onEqManual={(preset) => {
+            blip()
+            player.setEqManual(preset)
+          }}
+          readEqBands={() => player.readEqBands()}
         />
         <Wheel
           playing={playing}
