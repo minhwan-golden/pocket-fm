@@ -9,6 +9,7 @@
 @font-face { font-family: "Fredoka"; font-weight: 700; font-display: swap; src: url("../../node_modules/@fontsource/fredoka/files/fredoka-latin-700-normal.woff2") format("woff2"); }
 
 :root {
+  color-scheme: only light;
   --pf-blue-50:  #EEF5FF;
   --pf-blue-100: #DCEBFF;
   --pf-blue-200: #BCD9FF;
